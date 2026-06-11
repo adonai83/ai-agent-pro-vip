@@ -24,7 +24,14 @@
       "Bash(mv \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4\" \"/Users/trinhhoanthanh/Downloads/AI Agent Pro VIP\")",
       "WebFetch(domain:www.qienergy.ai)",
       "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-create-pages",
-      "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-update-page"
+      "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-update-page",
+      "Bash(git config *)",
+      "Bash(curl -s -X POST -H 'Accept: application/vnd.github+json' -H 'Authorization: Bearer __CMDSUB_OUTPUT__' https://api.github.com/repos/adonai83/ai-agent-pro-vip/actions/workflows/daily-briefing.yml/dispatches -d '{\"ref\":\"main\"}')",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)"
     ]
   }
 }

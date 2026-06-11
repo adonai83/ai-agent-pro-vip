@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="Ads Dashboard — Campaign YOUR_CAMPAIGN">
+  <title>📊 Ads Dashboard · AI Agent Kit Pro</title>
+  <meta name="robots" content="noindex,nofollow">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { -webkit-font-smoothing: antialiased; }
+    body { font-family: 'Inter', sans-serif; background: #09090b; color: #fafafa; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .gradient-text { background: linear-gradient(135deg, #c4b5fd, #f0abfc, #67e8f9); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+    .stat-card { background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px; transition: all 0.2s; }
+    .stat-card:hover { border-color: rgba(139,92,246,0.3); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    th { color: #a78bfa; font-weight: 700; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; position: sticky; top: 0; background: rgba(9,9,11,0.95); z-index: 10; }
+    tbody tr:hover { background: rgba(139,92,246,0.04); }
+    .badge-status { padding: 2px 8px; border-radius: 999px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .status-active { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+    .status-paused { background: rgba(251,191,36,0.15); color: #fcd34d; }
+    .freq-safe { color: #6ee7b7; }
+    .freq-warn { color: #fcd34d; background: rgba(251,191,36,0.1); padding: 2px 6px; border-radius: 4px; }
+    .freq-alert { color: #fca5a5; background: rgba(239,68,68,0.15); padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    .roas-good { color: #6ee7b7; font-weight: 700; }
+    .roas-ok { color: #fcd34d; }
+    .roas-bad { color: #fca5a5; }
+    .spinner { width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.15); border-top-color: #8b5cf6; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; }
+    @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    .truncate-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 768px) { .hide-mobile { display: none; } table { font-size: 0.75rem; } th, td { padding: 8px 4px; } }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <header class="border-b border-white/5 sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 flex items-center justify-center font-black text-white text-sm">📊</div>
+        <div>
+          <p class="font-bold text-base sm:text-lg leading-tight">Ads Dashboard</p>
+          <p class="text-xs text-zinc-500">Campaign YOUR_CAMPAIGN · private</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <select id="date-preset" class="px-3 py-1.5 bg-zinc-900/50 border border-white/10 rounded-lg text-white text-xs font-bold focus:ring-2 focus:ring-violet-500">
+          <option value="today">Hôm nay</option>
+          <option value="yesterday">Hôm qua</option>
+          <option value="last_3d">3 ngày qua</option>
+          <option value="last_7d">7 ngày qua</option>
+          <option value="last_14d">14 ngày qua</option>
+          <option value="last_30d">30 ngày qua</option>
+        </select>
+        <button onclick="loadStats()" class="px-3 py-1.5 bg-violet-500/10 border border-violet-500/30 text-violet-300 text-xs font-bold rounded-lg hover:bg-violet-500/20 transition flex items-center gap-1.5">
+          🔄 Refresh
+        </button>
+        <a href="/orders?key=KEY_PLACEHOLDER" id="link-orders" class="text-xs text-zinc-400 hover:text-white transition px-2">→ Orders</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <div id="loading-state" class="text-center py-20">
+      <div class="spinner"></div>
+      <p class="mt-3 text-zinc-500 text-sm">Đang load FB data...</p>
+    </div>
+
+    <div id="data-state" class="hidden">
+      <!-- Campaign stats -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold mb-1">Spend</p><p class="font-mono text-lg sm:text-2xl font-black text-white" id="stat-spend">—</p></div>
+        <div class="stat-card"><p class="text-xs text-violet-300 uppercase font-bold mb-1">Revenue</p><p class="font-mono text-lg sm:text-2xl font-black gradient-text" id="stat-revenue">—</p></div>
+        <div class="stat-card"><p class="text-xs text-amber-300 uppercase font-bold mb-1">ROAS</p><p class="font-mono text-lg sm:text-2xl font-black" id="stat-roas">—</p></div>
+        <div class="stat-card"><p class="text-xs text-cyan-300 uppercase font-bold mb-1">Purchases</p><p class="font-mono text-lg sm:text-2xl font-black text-white" id="stat-purchases">—</p></div>
+        <div class="stat-card"><p class="text-xs text-pink-300 uppercase font-bold mb-1">CPA</p><p class="font-mono text-lg sm:text-2xl font-black text-white" id="stat-cpa">—</p></div>
+      </div>
+
+      <!-- Funnel -->
+      <div class="glass rounded-2xl p-5 mb-6">
+        <p class="text-xs uppercase tracking-widest text-violet-300 font-bold mb-3">🌀 Funnel</p>
+        <div class="grid grid-cols-3 md:grid-cols-6 gap-3 text-center">
+          <div><p class="text-xs text-zinc-500">Impressions</p><p class="font-mono font-bold text-base" id="f-impr">—</p></div>
+          <div><p class="text-xs text-zinc-500">Clicks</p><p class="font-mono font-bold text-base" id="f-clicks">—</p></div>
+          <div><p class="text-xs text-zinc-500">LP View</p><p class="font-mono font-bold text-base" id="f-lpv">—</p></div>
+          <div><p class="text-xs text-zinc-500">Add Cart</p><p class="font-mono font-bold text-base" id="f-atc">—</p></div>
+          <div><p class="text-xs text-zinc-500">Checkout</p><p class="font-mono font-bold text-base" id="f-ic">—</p></div>
+          <div><p class="text-xs text-green-400 font-bold">Purchase</p><p class="font-mono font-bold text-base text-green-400" id="f-purchase">—</p></div>
+        </div>
+        <div class="grid grid-cols-3 md:grid-cols-6 gap-3 mt-2 text-center text-xs text-zinc-500">
+          <div></div>
+          <div id="f-pct-clicks">—</div>
+          <div id="f-pct-lpv">—</div>
+          <div id="f-pct-atc">—</div>
+          <div id="f-pct-ic">—</div>
+          <div id="f-pct-purchase">—</div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+          <div class="bg-zinc-900/40 rounded-lg p-2"><p class="text-xs text-zinc-500">CTR</p><p class="font-mono font-bold" id="kpi-ctr">—</p></div>
+          <div class="bg-zinc-900/40 rounded-lg p-2"><p class="text-xs text-zinc-500">CPC</p><p class="font-mono font-bold" id="kpi-cpc">—</p></div>
+          <div class="bg-zinc-900/40 rounded-lg p-2"><p class="text-xs text-zinc-500">CPM</p><p class="font-mono font-bold" id="kpi-cpm">—</p></div>
+          <div class="bg-zinc-900/40 rounded-lg p-2"><p class="text-xs text-zinc-500">Frequency</p><p class="font-mono font-bold" id="kpi-freq">—</p></div>
+        </div>
+      </div>
+
+      <!-- ============ AI SENIOR ANALYTICS (24h cache) ============ -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <div>
+            <p class="text-sm font-bold text-white">🤖 AI Senior Media Buyer · Phân tích campaign</p>
+            <p class="text-[11px] text-zinc-500">Pull 14d daily + 7d hourly + per-ad + per-adset · 10 analyzers · refresh mỗi 24h</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-500" id="ai-cache-status"></span>
+            <button onclick="loadAnalysis(true)" class="px-2 py-1 bg-violet-500/10 border border-violet-500/30 text-violet-300 text-xs font-bold rounded hover:bg-violet-500/20 transition">🔄 Force refresh</button>
+          </div>
+        </div>
+
+        <div id="ai-loading" class="glass rounded-2xl p-8 text-center">
+          <div class="spinner mx-auto"></div>
+          <p class="mt-3 text-zinc-400 text-sm">Đang chạy 10 analyzers...</p>
+        </div>
+
+        <!-- Executive Summary -->
+        <div id="ai-exec" class="hidden glass rounded-2xl p-5 mb-4" style="background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(236,72,153,0.04));">
+          <p class="text-[11px] uppercase tracking-widest text-violet-300 font-bold mb-3">🎯 Executive Summary</p>
+          <div id="ai-exec-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Critical Actions -->
+        <div id="ai-critical" class="hidden mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-red-300 font-bold mb-3">⚡ Critical Actions (Làm trong 24h)</p>
+          <div id="ai-critical-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Scaling Opportunities -->
+        <div id="ai-scaling" class="hidden mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-emerald-300 font-bold mb-3">🚀 Scaling Opportunities</p>
+          <div id="ai-scaling-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Funnel Deep Dive -->
+        <div id="ai-funnel" class="hidden glass rounded-2xl p-5 mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-cyan-300 font-bold mb-3">🌀 Funnel Deep Dive (7d)</p>
+          <div id="ai-funnel-table"></div>
+          <div id="ai-funnel-bottleneck" class="mt-4"></div>
+        </div>
+
+        <!-- Ad Performance Matrix -->
+        <div id="ai-adperf" class="hidden glass rounded-2xl p-5 mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-amber-300 font-bold mb-3">📊 Ad Performance Ranking (7d)</p>
+          <div id="ai-adperf-content"></div>
+        </div>
+
+        <!-- Audience Analysis -->
+        <div id="ai-audience" class="hidden glass rounded-2xl p-5 mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-fuchsia-300 font-bold mb-3">🎯 Audience (Adset) Analysis</p>
+          <div id="ai-audience-content"></div>
+        </div>
+
+        <!-- Hourly Pattern -->
+        <div id="ai-hourly" class="hidden glass rounded-2xl p-5 mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-cyan-300 font-bold mb-3">⏰ Hourly Pattern (7d)</p>
+          <div id="ai-hourly-content"></div>
+        </div>
+
+        <!-- Creative Fatigue -->
+        <div id="ai-fatigue" class="hidden glass rounded-2xl p-5 mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-orange-300 font-bold mb-3">🎨 Creative Fatigue Scan</p>
+          <div id="ai-fatigue-content"></div>
+        </div>
+
+        <!-- Forecast -->
+        <div id="ai-forecast" class="hidden glass rounded-2xl p-5 mb-4" style="background: linear-gradient(135deg, rgba(16,185,129,0.06), rgba(6,182,212,0.04));">
+          <p class="text-[11px] uppercase tracking-widest text-emerald-300 font-bold mb-3">🔮 Forecast (Trajectory + Scenario)</p>
+          <div id="ai-forecast-content"></div>
+        </div>
+
+        <!-- Risk Watchlist -->
+        <div id="ai-risks" class="hidden glass rounded-2xl p-5 mb-4">
+          <p class="text-[11px] uppercase tracking-widest text-yellow-300 font-bold mb-3">⚠️ Risk Watchlist</p>
+          <div id="ai-risks-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- ============ CHARTS ============ -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <!-- Line chart: 14d trend -->
+        <div class="glass rounded-2xl p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <p class="text-xs uppercase tracking-widest text-violet-300 font-bold">📈 Trend 14 ngày qua</p>
+            <div class="flex items-center gap-3 text-xs text-zinc-400">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#8b5cf6"></span>Spend</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#10b981"></span>Revenue</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:#fbbf24"></span>ROAS</span>
+            </div>
+          </div>
+          <div style="height: 280px;"><canvas id="trendChart"></canvas></div>
+        </div>
+
+        <!-- Donut: Spend by ad set -->
+        <div class="glass rounded-2xl p-5">
+          <p class="text-xs uppercase tracking-widest text-violet-300 font-bold mb-4">🍩 Spend by Ad Set</p>
+          <div style="height: 240px;"><canvas id="spendDonut"></canvas></div>
+        </div>
+
+        <!-- Bar: Purchases by ad -->
+        <div class="glass rounded-2xl p-5">
+          <p class="text-xs uppercase tracking-widest text-violet-300 font-bold mb-4">📊 Purchases by Ad</p>
+          <div style="height: 240px;"><canvas id="purchaseBar"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Ad sets table -->
+      <div class="glass rounded-2xl overflow-hidden mb-6">
+        <div class="p-4 border-b border-white/5">
+          <p class="text-xs uppercase tracking-widest text-violet-300 font-bold">📦 Ad Sets</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Tên ad set</th>
+                <th class="text-right">Budget</th>
+                <th class="text-right">Spend</th>
+                <th class="text-right hide-mobile">Reach</th>
+                <th class="text-right hide-mobile">CTR</th>
+                <th class="text-right">Freq</th>
+                <th class="text-right">Purchase</th>
+                <th class="text-right">CPA</th>
+                <th class="text-right">ROAS</th>
+              </tr>
+            </thead>
+            <tbody id="adsets-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ads table -->
+      <div class="glass rounded-2xl overflow-hidden">
+        <div class="p-4 border-b border-white/5 flex items-center justify-between flex-wrap gap-2">
+          <p class="text-xs uppercase tracking-widest text-violet-300 font-bold">🎯 Ads (per creative)</p>
+          <label class="text-xs text-zinc-400 flex items-center gap-2"><input type="checkbox" id="hide-paused" class="rounded accent-violet-500"> Ẩn ads paused</label>
+        </div>
+        <div class="overflow-x-auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Tên ad</th>
+                <th class="text-right">Spend</th>
+                <th class="text-right hide-mobile">CTR</th>
+                <th class="text-right">Freq</th>
+                <th class="text-right">Purchase</th>
+                <th class="text-right">CPA</th>
+                <th class="text-right">ROAS</th>
+              </tr>
+            </thead>
+            <tbody id="ads-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Footer with alerts -->
+      <div id="alerts-box" class="mt-5"></div>
+
+      <p class="text-center text-xs text-zinc-600 mt-6" id="last-update">—</p>
+    </div>
+
+    <div id="error-state" class="hidden text-center py-20">
+      <p class="text-red-400 font-bold text-lg" id="error-msg">⚠️ Error</p>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const accessKey = urlParams.get('key') || '';
+    document.getElementById('link-orders').href = '/orders?key=' + encodeURIComponent(accessKey);
+
+    if (!accessKey) {
+      showError('Missing access key — URL phải có ?key=...');
+    } else {
+      loadStats();
+      loadAnalysis();
+      setInterval(loadStats, 60000); // auto-refresh stats every 60s
+      setInterval(() => loadAnalysis(false), 30 * 60 * 1000); // re-check analysis cache every 30 min
+    }
+
+    let trendChart, spendDonutChart, purchaseBarChart;
+
+    function renderCharts(data) {
+      // === TREND CHART (14d) ===
+      const daily = (data.daily || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+      const labels = daily.map(d => d.date.slice(5));
+      const spendData = daily.map(d => Math.round(d.spend / 1000)); // K VND
+      const revenueData = daily.map(d => Math.round(d.purchaseValue / 1000));
+      const roasData = daily.map(d => parseFloat((d.roas || 0).toFixed(2)));
+
+      const trendEl = document.getElementById('trendChart').getContext('2d');
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(trendEl, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Spend (K)', data: spendData, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.15)', fill: true, tension: 0.35, yAxisID: 'y', borderWidth: 2 },
+            { label: 'Revenue (K)', data: revenueData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.35, yAxisID: 'y', borderWidth: 2 },
+            { label: 'ROAS', data: roasData, borderColor: '#fbbf24', backgroundColor: 'transparent', tension: 0.35, yAxisID: 'y1', borderWidth: 2, borderDash: [5, 4], pointRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(9,9,11,0.95)', borderColor: 'rgba(139,92,246,0.3)', borderWidth: 1, titleColor: '#fff', bodyColor: '#d4d4d8', padding: 10 } },
+          scales: {
+            x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { position: 'left', ticks: { color: '#a78bfa', font: { size: 10 }, callback: v => v + 'K' }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: 'VND (K)', color: '#71717a', font: { size: 10 } } },
+            y1: { position: 'right', ticks: { color: '#fbbf24', font: { size: 10 }, callback: v => v + 'x' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'ROAS', color: '#71717a', font: { size: 10 } } },
+          },
+        },
+      });
+
+      // === SPEND DONUT ===
+      const adsets = data.adsets || [];
+      const donutEl = document.getElementById('spendDonut').getContext('2d');
+      if (spendDonutChart) spendDonutChart.destroy();
+      spendDonutChart = new Chart(donutEl, {
+        type: 'doughnut',
+        data: {
+          labels: adsets.map(a => a.name),
+          datasets: [{
+            data: adsets.map(a => a.spend),
+            backgroundColor: ['#8b5cf6', '#ec4899', '#06b6d4', '#fbbf24', '#10b981'],
+            borderColor: '#0a0a0c',
+            borderWidth: 3,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#d4d4d8', font: { size: 11 }, boxWidth: 12, padding: 12 } },
+            tooltip: { backgroundColor: 'rgba(9,9,11,0.95)', callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed.toLocaleString('vi-VN')}đ` } },
+          },
+        },
+      });
+
+      // === PURCHASE BAR (per ad) ===
+      const adsWithPurchase = (data.ads || []).filter(a => a.purchases > 0).sort((a, b) => b.purchases - a.purchases);
+      const barEl = document.getElementById('purchaseBar').getContext('2d');
+      if (purchaseBarChart) purchaseBarChart.destroy();
+      purchaseBarChart = new Chart(barEl, {
+        type: 'bar',
+        data: {
+          labels: adsWithPurchase.length ? adsWithPurchase.map(a => a.name.split('_').pop().substring(0, 25)) : ['Chưa có purchase'],
+          datasets: [{
+            label: 'Purchases',
+            data: adsWithPurchase.length ? adsWithPurchase.map(a => a.purchases) : [0],
+            backgroundColor: 'rgba(236,72,153,0.6)',
+            borderColor: '#ec4899',
+            borderWidth: 1,
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(9,9,11,0.95)' } },
+          scales: {
+            x: { ticks: { color: '#71717a', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true },
+            y: { ticks: { color: '#d4d4d8', font: { size: 10 } }, grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    // ============================================================
+    // AI SENIOR ANALYTICS — render 10 analyzer outputs
+    // ============================================================
+    async function loadAnalysis(forceRefresh = false) {
+      const loading = document.getElementById('ai-loading');
+      loading.style.display = '';
+      // Hide all sections initially
+      ['ai-exec','ai-critical','ai-scaling','ai-funnel','ai-adperf','ai-audience','ai-hourly','ai-fatigue','ai-forecast','ai-risks'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      try {
+        const url = `/api/ads/analysis?key=${encodeURIComponent(accessKey)}${forceRefresh ? '&refresh=1' : ''}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+
+        document.getElementById('ai-cache-status').textContent = data.from_cache
+          ? `📦 Cache 24h · ${new Date(data.generated_at).toLocaleString('vi-VN')}`
+          : `🆕 Fresh · ${new Date(data.generated_at).toLocaleString('vi-VN')}`;
+
+        loading.style.display = 'none';
+
+        // 1. Executive Summary
+        if (data.executive_summary && data.executive_summary.length) {
+          document.getElementById('ai-exec-list').innerHTML = data.executive_summary.map(item => `
+            <div class="flex items-start gap-3 p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
+              <div class="text-xl flex-shrink-0">${item.emoji}</div>
+              <p class="text-sm text-zinc-200 leading-relaxed flex-1">${escapeHtml(item.text)}</p>
+            </div>`).join('');
+          document.getElementById('ai-exec').classList.remove('hidden');
+        }
+
+        // 2. Critical Actions
+        if (data.critical_actions && data.critical_actions.length) {
+          document.getElementById('ai-critical-list').innerHTML = data.critical_actions.map(a => renderInsightCard(a, 'red')).join('');
+          document.getElementById('ai-critical').classList.remove('hidden');
+        }
+
+        // 3. Scaling Opportunities
+        if (data.scaling_opportunities && data.scaling_opportunities.length) {
+          document.getElementById('ai-scaling-list').innerHTML = data.scaling_opportunities.map(a => renderInsightCard(a, 'emerald')).join('');
+          document.getElementById('ai-scaling').classList.remove('hidden');
+        }
+
+        // 4. Funnel Diagnostics
+        if (data.funnel_diagnostics) {
+          renderFunnel(data.funnel_diagnostics);
+          document.getElementById('ai-funnel').classList.remove('hidden');
+        }
+
+        // 5. Ad Performance
+        if (data.ad_performance && (data.ad_performance.winners.length || data.ad_performance.losers.length)) {
+          renderAdPerformance(data.ad_performance);
+          document.getElementById('ai-adperf').classList.remove('hidden');
+        }
+
+        // 6. Audience
+        if (data.audience_analysis) {
+          renderAudience(data.audience_analysis);
+          document.getElementById('ai-audience').classList.remove('hidden');
+        }
+
+        // 7. Hourly
+        if (data.hourly_pattern && (data.hourly_pattern.winners.length || data.hourly_pattern.dead.length)) {
+          renderHourly(data.hourly_pattern);
+          document.getElementById('ai-hourly').classList.remove('hidden');
+        }
+
+        // 8. Fatigue
+        if (data.creative_fatigue && data.creative_fatigue.ads && data.creative_fatigue.ads.length) {
+          renderFatigue(data.creative_fatigue);
+          document.getElementById('ai-fatigue').classList.remove('hidden');
+        }
+
+        // 9. Forecast
+        if (data.forecast) {
+          renderForecast(data.forecast);
+          document.getElementById('ai-forecast').classList.remove('hidden');
+        }
+
+        // 10. Risks
+        if (data.risks && data.risks.length) {
+          document.getElementById('ai-risks-list').innerHTML = data.risks.map(r => `
+            <div class="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/20">
+              <div class="text-xl">⚠️</div>
+              <div class="flex-1">
+                <p class="font-bold text-sm text-yellow-200 mb-0.5">${escapeHtml(r.title)}</p>
+                <p class="text-xs text-zinc-400 mb-1">${escapeHtml(r.text)}</p>
+                <p class="text-xs text-yellow-300/80"><strong>👁️ Theo dõi:</strong> ${escapeHtml(r.watchFor)}</p>
+              </div>
+            </div>`).join('');
+          document.getElementById('ai-risks').classList.remove('hidden');
+        }
+      } catch (e) {
+        loading.innerHTML = `<p class="text-red-400 text-sm text-center py-4">Lỗi: ${escapeHtml(e.message)}</p>`;
+      }
+    }
+
+    // ============================================================
+    // RENDER HELPERS
+    // ============================================================
+    function renderInsightCard(insight, accent = 'violet') {
+      const colors = {
+        red: { bg: 'rgba(239,68,68,0.06)', border: 'rgba(239,68,68,0.3)', text: 'text-red-300', accent: 'text-red-400' },
+        emerald: { bg: 'rgba(16,185,129,0.06)', border: 'rgba(16,185,129,0.3)', text: 'text-emerald-300', accent: 'text-emerald-400' },
+        amber: { bg: 'rgba(245,158,11,0.06)', border: 'rgba(245,158,11,0.3)', text: 'text-amber-300', accent: 'text-amber-400' },
+        violet: { bg: 'rgba(139,92,246,0.06)', border: 'rgba(139,92,246,0.3)', text: 'text-violet-300', accent: 'text-violet-400' },
+      };
+      const c = colors[accent] || colors.violet;
+      const confidenceBadge = insight.confidence === 'high'
+        ? '<span class="text-[10px] font-mono px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 rounded">CONFIDENCE: HIGH</span>'
+        : insight.confidence === 'medium'
+        ? '<span class="text-[10px] font-mono px-1.5 py-0.5 bg-amber-500/15 text-amber-300 rounded">CONFIDENCE: MED</span>'
+        : '<span class="text-[10px] font-mono px-1.5 py-0.5 bg-zinc-500/15 text-zinc-400 rounded">CONFIDENCE: LOW</span>';
+
+      return `
+        <div class="rounded-xl p-4 border" style="background: ${c.bg}; border-color: ${c.border};">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <h4 class="font-bold text-sm ${c.text} leading-tight">${escapeHtml(insight.title)}</h4>
+            ${confidenceBadge}
+          </div>
+          <div class="space-y-2 text-xs">
+            <p><span class="font-bold ${c.accent}">📋 Chẩn đoán:</span> <span class="text-zinc-300">${escapeHtml(insight.diagnosis)}</span></p>
+            ${insight.rootCause ? `<p><span class="font-bold ${c.accent}">🔍 Nguyên nhân:</span> <span class="text-zinc-400">${escapeHtml(insight.rootCause)}</span></p>` : ''}
+            <p><span class="font-bold ${c.accent}">⚡ Hành động:</span> <span class="text-zinc-200">${escapeHtml(insight.action)}</span></p>
+            ${insight.expectedImpact ? `<p><span class="font-bold ${c.accent}">📈 Tác động dự kiến:</span> <span class="text-emerald-300 font-bold">${escapeHtml(insight.expectedImpact)}</span></p>` : ''}
+          </div>
+        </div>`;
+    }
+
+    function renderFunnel(f) {
+      const fmtK = n => Math.round((n || 0) / 1000).toLocaleString('vi-VN') + 'K';
+      const rows = f.steps.map(s => `
+        <div class="grid grid-cols-12 gap-2 items-center py-2 border-b border-white/5">
+          <div class="col-span-5 text-xs text-zinc-300">${escapeHtml(s.name)}</div>
+          <div class="col-span-2 text-xs text-zinc-500 font-mono">${s.from.toLocaleString('vi-VN')} → ${s.to.toLocaleString('vi-VN')}</div>
+          <div class="col-span-2 text-right">
+            <span class="font-mono font-bold text-sm ${s.rate >= s.benchmark ? 'text-emerald-400' : s.rate < (s.benchmarkPoor || 0) ? 'text-red-400' : 'text-amber-400'}">${s.rate.toFixed(1)}%</span>
+          </div>
+          <div class="col-span-2 text-right text-[10px] text-zinc-500 font-mono">bench: ${s.benchmark}%</div>
+          <div class="col-span-1 text-center text-base">${s.verdict}</div>
+        </div>`).join('');
+      document.getElementById('ai-funnel-table').innerHTML = `<div class="rounded-lg overflow-hidden">${rows}</div>`;
+
+      if (f.bottleneck) {
+        document.getElementById('ai-funnel-bottleneck').innerHTML = `
+          <div class="p-4 rounded-xl bg-red-500/5 border border-red-500/30 mt-3">
+            <p class="font-bold text-red-300 text-sm mb-2">🚨 Bottleneck: ${escapeHtml(f.bottleneck.step)} (chỉ ${f.bottleneck.rate}%, gap ${f.bottleneck.gap}% so với benchmark)</p>
+            <p class="text-xs text-zinc-400 mb-2"><span class="font-bold text-red-400">🔍 Nguyên nhân khả năng cao:</span> ${escapeHtml(f.bottleneck.rootCause)}</p>
+            <p class="text-xs text-emerald-300"><span class="font-bold">💰 Doanh thu mất:</span> ~${fmtK(f.bottleneck.lostRevenue)}/tuần (nếu khâu này đạt benchmark)</p>
+          </div>`;
+      }
+    }
+
+    function renderAdPerformance(p) {
+      const fmtK = n => Math.round((n || 0) / 1000).toLocaleString('vi-VN') + 'K';
+      let html = '';
+      if (p.winners.length) {
+        html += '<p class="text-xs font-bold text-emerald-300 mb-2 mt-2">🟢 WINNERS (đáng SCALE)</p>';
+        html += p.winners.map(a => `
+          <div class="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20 mb-2">
+            <p class="text-sm font-bold text-white mb-1">${escapeHtml(a.name)}</p>
+            <p class="text-[11px] text-zinc-400 font-mono">ROAS <span class="text-emerald-400 font-bold">${a.roas.toFixed(2)}x</span> · ${a.purchases} sale · ${fmtK(a.spend)} spend · CTR ${a.ctr.toFixed(1)}% · Freq ${a.freq.toFixed(2)}</p>
+            <p class="text-xs mt-1 text-emerald-300">${a.verdict}</p>
+          </div>`).join('');
+      }
+      if (p.losers.length) {
+        html += '<p class="text-xs font-bold text-red-300 mb-2 mt-4">🔴 BURNING (cần xử lý)</p>';
+        html += p.losers.map(a => `
+          <div class="p-3 rounded-lg bg-red-500/5 border border-red-500/20 mb-2">
+            <p class="text-sm font-bold text-white mb-1">${escapeHtml(a.name)}</p>
+            <p class="text-[11px] text-zinc-400 font-mono">ROAS <span class="text-red-400">${a.roas.toFixed(2)}x</span> · ${a.purchases} sale · ${fmtK(a.spend)} spend · CTR ${a.ctr.toFixed(1)}%</p>
+            ${a.rootCause ? `<p class="text-[11px] mt-1 text-zinc-500">🔍 ${escapeHtml(a.rootCause)}</p>` : ''}
+            <p class="text-xs mt-1 text-red-300">${a.verdict}</p>
+          </div>`).join('');
+      }
+      document.getElementById('ai-adperf-content').innerHTML = html;
+    }
+
+    function renderAudience(a) {
+      const rows = a.sorted.map(x => `
+        <div class="grid grid-cols-12 gap-2 items-center py-2 border-b border-white/5 text-xs">
+          <div class="col-span-4 text-zinc-300 truncate" title="${escapeHtml(x.name)}">${escapeHtml(x.name)}</div>
+          <div class="col-span-2 text-right font-mono">${Math.round(x.spend/1000)}K</div>
+          <div class="col-span-2 text-right font-mono ${x.roas >= 5 ? 'text-emerald-400' : x.roas >= 3.5 ? 'text-amber-400' : 'text-red-400'} font-bold">${x.roas.toFixed(2)}x</div>
+          <div class="col-span-2 text-right font-mono text-zinc-500">${x.purchases} sale</div>
+          <div class="col-span-2 text-center">${x.verdict}</div>
+        </div>`).join('');
+      document.getElementById('ai-audience-content').innerHTML = `
+        <div class="mb-3">${rows}</div>
+        <div class="p-3 rounded-lg bg-fuchsia-500/5 border border-fuchsia-500/20">
+          <p class="text-xs font-bold text-fuchsia-300 mb-1">💡 Reallocation đề xuất</p>
+          <p class="text-xs text-zinc-300">Chuyển 70% budget vào "${escapeHtml(a.winner.name)}" (ROAS ${a.winner.roas.toFixed(2)}x), giảm "${escapeHtml(a.loser.name)}" (ROAS ${a.loser.roas.toFixed(2)}x) xuống 30%.</p>
+          <p class="text-xs text-emerald-300 mt-1"><strong>📈 Dự kiến:</strong> Blended ROAS từ ${a.currentBlendedRoas.toFixed(2)}x → ${a.projectedBlendedRoas.toFixed(2)}x (+${a.upliftPct}%)</p>
+        </div>`;
+    }
+
+    function renderHourly(h) {
+      const winnersHtml = h.winners.map(w => `
+        <div class="inline-flex items-center gap-1 px-2 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded text-[11px]">
+          <span class="font-mono font-bold text-emerald-300">${String(w.hour).padStart(2,'0')}h</span>
+          <span class="text-emerald-400 font-bold">${w.roas.toFixed(1)}x</span>
+        </div>`).join('');
+
+      const deadHtml = h.dead.map(d => `
+        <div class="inline-flex items-center gap-1 px-2 py-1 bg-red-500/10 border border-red-500/30 rounded text-[11px]">
+          <span class="font-mono font-bold text-red-300">${String(d.hour).padStart(2,'0')}h</span>
+          <span class="text-red-400">-${Math.round(d.spend/1000)}K</span>
+        </div>`).join('');
+
+      document.getElementById('ai-hourly-content').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div>
+            <p class="text-[11px] text-emerald-300 font-bold mb-2">🟢 BEST HOURS</p>
+            <div class="flex flex-wrap gap-1.5">${winnersHtml}</div>
+          </div>
+          <div>
+            <p class="text-[11px] text-red-300 font-bold mb-2">🔴 DEAD HOURS (đang đốt)</p>
+            <div class="flex flex-wrap gap-1.5">${deadHtml}</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-lg bg-cyan-500/5 border border-cyan-500/20">
+          <p class="text-xs text-cyan-200"><strong>📊 Waste rate:</strong> ${h.wastePct}% budget đốt vào dead hours · <strong>Winners ROAS:</strong> ${h.winnersRoas.toFixed(2)}x</p>
+          ${h.recommendation ? `<p class="text-xs text-emerald-300 mt-1">⚡ ${escapeHtml(h.recommendation)}</p>` : ''}
+        </div>`;
+    }
+
+    function renderFatigue(f) {
+      if (!f.anyFatigued) {
+        document.getElementById('ai-fatigue-content').innerHTML = '<p class="text-sm text-emerald-300">✅ Không có dấu hiệu fatigue rõ rệt. Tất cả ads vẫn deliver tốt.</p>';
+        return;
+      }
+      const rows = f.ads.map(a => {
+        const color = a.fatigueLevel === 'SEVERE' ? 'red' : 'amber';
+        return `
+          <div class="p-3 rounded-lg bg-${color}-500/5 border border-${color}-500/20 mb-2">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+              <p class="text-sm font-bold text-white">${escapeHtml(a.name)}</p>
+              <span class="text-[10px] font-mono px-2 py-0.5 bg-${color}-500/15 text-${color}-300 rounded">${a.fatigueLevel}</span>
+            </div>
+            <p class="text-[11px] text-zinc-400">${a.signals.map(s => escapeHtml(s)).join(' · ')}</p>
+          </div>`;
+      }).join('');
+      document.getElementById('ai-fatigue-content').innerHTML = rows;
+    }
+
+    function renderForecast(f) {
+      const fmtK = n => Math.round((n || 0) / 1000).toLocaleString('vi-VN') + 'K';
+      document.getElementById('ai-forecast-content').innerHTML = `
+        <div class="mb-3">
+          <p class="text-sm font-bold text-white mb-1">${escapeHtml(f.trendLabel)}</p>
+          <p class="text-[11px] text-zinc-400">3d avg vs 7d avg trend: ${(f.trend * 100).toFixed(1)}%</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-white/[0.02] border border-white/10">
+            <p class="text-[11px] uppercase tracking-widest text-zinc-500 font-bold mb-1">📊 30 ngày tới — pace hiện tại</p>
+            <p class="text-xs">Spend: <span class="font-mono font-bold text-zinc-300">${fmtK(f.proj30Days.spend)}</span></p>
+            <p class="text-xs">Revenue: <span class="font-mono font-bold text-zinc-300">${fmtK(f.proj30Days.revenue)}</span></p>
+            <p class="text-xs">ROAS: <span class="font-mono font-bold text-zinc-300">${f.proj30Roas.toFixed(2)}x</span></p>
+            <p class="text-xs">Sales: <span class="font-mono font-bold text-zinc-300">${f.proj30Days.purchases}</span></p>
+          </div>
+          <div class="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+            <p class="text-[11px] uppercase tracking-widest text-emerald-300 font-bold mb-1">🚀 30 ngày — nếu apply recommendations</p>
+            <p class="text-xs">Spend: <span class="font-mono font-bold text-emerald-300">${fmtK(f.scenarioOptimistic.spend)}</span> (-35%)</p>
+            <p class="text-xs">Revenue: <span class="font-mono font-bold text-emerald-300">${fmtK(f.scenarioOptimistic.revenue)}</span> (+${f.expectedLift}%)</p>
+            <p class="text-xs">ROAS: <span class="font-mono font-bold text-emerald-300">${f.scenarioOptimistic.roas.toFixed(2)}x</span></p>
+          </div>
+        </div>`;
+    }
+
+    document.getElementById('date-preset').addEventListener('change', loadStats);
+    document.getElementById('hide-paused').addEventListener('change', () => {
+      if (window._lastAds) renderAds(window._lastAds);
+    });
+
+    async function loadStats() {
+      const datePreset = document.getElementById('date-preset').value;
+      document.getElementById('loading-state').classList.remove('hidden');
+      document.getElementById('data-state').classList.add('hidden');
+      document.getElementById('error-state').classList.add('hidden');
+
+      try {
+        const res = await fetch(`/api/ads/stats?key=${encodeURIComponent(accessKey)}&date_preset=${datePreset}`);
+        if (res.status === 401) {
+          return showError('🔒 Unauthorized — sai access key');
+        }
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed');
+
+        document.getElementById('loading-state').classList.add('hidden');
+        document.getElementById('data-state').classList.remove('hidden');
+
+        renderCampaign(data.campaign);
+        renderAdSets(data.adsets);
+        window._lastAds = data.ads;
+        renderAds(data.ads);
+        renderAlerts(data);
+        renderCharts(data);
+        document.getElementById('last-update').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN')} · Auto-refresh 60s · Click Refresh để pull mới`;
+      } catch (e) {
+        showError('Lỗi: ' + e.message);
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('loading-state').classList.add('hidden');
+      document.getElementById('data-state').classList.add('hidden');
+      document.getElementById('error-state').classList.remove('hidden');
+      document.getElementById('error-msg').textContent = msg;
+    }
+
+    function fmt(n) { return (n || 0).toLocaleString('vi-VN'); }
+    function fmtVND(n) { return fmt(Math.round(n)) + 'đ'; }
+    function fmtPct(n, places = 2) { return (n || 0).toFixed(places) + '%'; }
+    function fmtRoas(n) { return (n || 0).toFixed(2) + 'x'; }
+
+    function roasClass(roas) { return roas >= 4 ? 'roas-good' : roas >= 2 ? 'roas-ok' : 'roas-bad'; }
+    function freqClass(freq) { return freq >= 3 ? 'freq-alert' : freq >= 2 ? 'freq-warn' : 'freq-safe'; }
+
+    function statusBadge(status) {
+      const cls = status === 'ACTIVE' ? 'status-active' : 'status-paused';
+      return `<span class="badge-status ${cls}">${status === 'ACTIVE' ? '✅ active' : '⏸️ paused'}</span>`;
+    }
+
+    function renderCampaign(c) {
+      if (!c) {
+        document.getElementById('stat-spend').textContent = '—';
+        return;
+      }
+      document.getElementById('stat-spend').textContent = fmtVND(c.spend);
+      document.getElementById('stat-revenue').textContent = fmtVND(c.purchaseValue);
+      const roasEl = document.getElementById('stat-roas');
+      roasEl.textContent = fmtRoas(c.roas);
+      roasEl.className = 'font-mono text-lg sm:text-2xl font-black ' + roasClass(c.roas);
+      document.getElementById('stat-purchases').textContent = c.purchases;
+      document.getElementById('stat-cpa').textContent = c.cpa ? fmtVND(c.cpa) : '—';
+
+      // Funnel
+      document.getElementById('f-impr').textContent = fmt(c.impressions);
+      document.getElementById('f-clicks').textContent = fmt(c.clicks);
+      document.getElementById('f-lpv').textContent = fmt(c.lpv);
+      document.getElementById('f-atc').textContent = fmt(c.atc);
+      document.getElementById('f-ic').textContent = fmt(c.ic);
+      document.getElementById('f-purchase').textContent = fmt(c.purchases);
+
+      // Funnel percentages
+      const pctClicks = c.impressions ? (c.clicks / c.impressions * 100) : 0;
+      const pctLpv = c.clicks ? (c.lpv / c.clicks * 100) : 0;
+      const pctAtc = c.lpv ? (c.atc / c.lpv * 100) : 0;
+      const pctIc = c.atc ? (c.ic / c.atc * 100) : 0;
+      const pctPurchase = c.ic ? (c.purchases / c.ic * 100) : 0;
+      document.getElementById('f-pct-clicks').textContent = fmtPct(pctClicks, 1) + ' CTR';
+      document.getElementById('f-pct-lpv').textContent = fmtPct(pctLpv, 1) + ' từ click';
+      document.getElementById('f-pct-atc').textContent = fmtPct(pctAtc, 1) + ' từ LPV';
+      document.getElementById('f-pct-ic').textContent = fmtPct(pctIc, 1) + ' từ ATC';
+      document.getElementById('f-pct-purchase').textContent = fmtPct(pctPurchase, 1) + ' từ IC';
+
+      document.getElementById('kpi-ctr').textContent = fmtPct(c.ctr);
+      document.getElementById('kpi-cpc').textContent = fmtVND(c.cpc);
+      document.getElementById('kpi-cpm').textContent = fmtVND(c.cpm);
+      const freqEl = document.getElementById('kpi-freq');
+      freqEl.textContent = (c.frequency || 0).toFixed(2);
+      freqEl.className = 'font-mono font-bold ' + freqClass(c.frequency);
+    }
+
+    function renderAdSets(adsets) {
+      if (!adsets || !adsets.length) {
+        document.getElementById('adsets-table').innerHTML = '<tr><td colspan="10" class="text-center py-8 text-zinc-500">Không có ad set</td></tr>';
+        return;
+      }
+      const rows = adsets.map(a => `
+        <tr>
+          <td>${statusBadge(a.status)}</td>
+          <td class="font-bold">${escapeHtml(a.name)}</td>
+          <td class="text-right font-mono text-xs">${fmtVND(a.daily_budget)}/d</td>
+          <td class="text-right font-mono">${fmtVND(a.spend)}</td>
+          <td class="text-right font-mono hide-mobile">${fmt(a.reach)}</td>
+          <td class="text-right font-mono hide-mobile">${fmtPct(a.ctr)}</td>
+          <td class="text-right font-mono ${freqClass(a.frequency)}">${(a.frequency || 0).toFixed(2)}</td>
+          <td class="text-right font-mono font-bold">${a.purchases}</td>
+          <td class="text-right font-mono">${a.cpa ? fmtVND(a.cpa) : '—'}</td>
+          <td class="text-right font-mono ${roasClass(a.roas)}">${fmtRoas(a.roas)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('adsets-table').innerHTML = rows;
+    }
+
+    function renderAds(ads) {
+      const hidePaused = document.getElementById('hide-paused').checked;
+      const filtered = hidePaused ? ads.filter(a => a.status === 'ACTIVE') : ads;
+      // Sort: ACTIVE first, then by spend desc
+      filtered.sort((a, b) => {
+        if (a.status === 'ACTIVE' && b.status !== 'ACTIVE') return -1;
+        if (a.status !== 'ACTIVE' && b.status === 'ACTIVE') return 1;
+        return b.spend - a.spend;
+      });
+      if (!filtered.length) {
+        document.getElementById('ads-table').innerHTML = '<tr><td colspan="8" class="text-center py-8 text-zinc-500">Không có ad</td></tr>';
+        return;
+      }
+      const rows = filtered.map(a => `
+        <tr>
+          <td>${statusBadge(a.status)}</td>
+          <td class="truncate-cell" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</td>
+          <td class="text-right font-mono">${fmtVND(a.spend)}</td>
+          <td class="text-right font-mono hide-mobile">${fmtPct(a.ctr)}</td>
+          <td class="text-right font-mono ${freqClass(a.frequency)}">${(a.frequency || 0).toFixed(2)}</td>
+          <td class="text-right font-mono font-bold">${a.purchases}</td>
+          <td class="text-right font-mono">${a.cpa ? fmtVND(a.cpa) : '—'}</td>
+          <td class="text-right font-mono ${roasClass(a.roas)}">${fmtRoas(a.roas)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('ads-table').innerHTML = rows;
+    }
+
+    function renderAlerts(data) {
+      const alerts = [];
+
+      // Freq alert
+      const c = data.campaign;
+      if (c && c.frequency >= 3) {
+        alerts.push({ type: 'red', icon: '🔴', text: `Frequency ${c.frequency.toFixed(2)} (>3) — audience saturated. Cần creative mới hoặc audience mới.` });
+      } else if (c && c.frequency >= 2) {
+        alerts.push({ type: 'yellow', icon: '🟡', text: `Frequency ${c.frequency.toFixed(2)} (>2) — chuẩn bị refresh creative trong 2-3 ngày tới.` });
+      }
+
+      // ROAS alert
+      if (c && c.roas < 2 && c.spend > 100000) {
+        alerts.push({ type: 'red', icon: '🔴', text: `ROAS ${c.roas.toFixed(2)}x (<2) — không profitable. Kill ads kém hoặc giảm budget.` });
+      } else if (c && c.roas >= 8 && c.spend > 50000) {
+        alerts.push({ type: 'green', icon: '🟢', text: `ROAS ${c.roas.toFixed(2)}x cực ngon — có thể scale +30%/48h.` });
+      }
+
+      // Ads chưa convert
+      for (const ad of (data.ads || [])) {
+        if (ad.status === 'ACTIVE' && ad.spend > 50000 && ad.purchases === 0) {
+          alerts.push({ type: 'yellow', icon: '⚠️', text: `Ad "${ad.name}" spend ${fmtVND(ad.spend)} không có purchase. Consider pause nếu 24h nữa vẫn 0.` });
+        }
+      }
+
+      // CPA alert
+      for (const ad of (data.ads || [])) {
+        if (ad.cpa && ad.cpa > 200000) {
+          alerts.push({ type: 'yellow', icon: '⚠️', text: `Ad "${ad.name}" CPA ${fmtVND(ad.cpa)} cao (>200K). Verify giá có acceptable không.` });
+        }
+      }
+
+      const box = document.getElementById('alerts-box');
+      if (!alerts.length) {
+        box.innerHTML = '<div class="bg-green-500/5 border border-green-500/20 rounded-xl p-4 text-center text-sm text-green-300">✅ Mọi thứ ổn — không có alert</div>';
+        return;
+      }
+      const colorMap = { red: 'border-red-500/40 bg-red-500/10 text-red-200', yellow: 'border-amber-500/40 bg-amber-500/10 text-amber-200', green: 'border-green-500/40 bg-green-500/10 text-green-200' };
+      box.innerHTML = `
+        <p class="text-xs uppercase tracking-widest text-violet-300 font-bold mb-2">🚨 Alerts</p>
+        <div class="space-y-2">
+          ${alerts.map(a => `<div class="rounded-xl border ${colorMap[a.type]} p-3 text-sm">${a.icon} ${escapeHtml(a.text)}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return '';
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+    }
+  </script>
+</body>
+</html>
+

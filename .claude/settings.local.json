@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__visualize__read_me",
+      "Bash(pip show *)",
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(ls -lh \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/Hướng-Dẫn-30-Agents-AI-Agent-Kit-Pro-v2.4.pdf\" *)",
+      "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-fetch",
+      "Bash(node -e \"require\\('pptxgenjs'\\)\")",
+      "Bash(npm install *)",
+      "Bash(node slides_ngay1.js)",
+      "Bash(qlmanage -t -s 1200 -o \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/\" \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/21-Ngay-Ngay1-KickOff-Trinh-Hoang-Thanh.pptx\")",
+      "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-search",
+      "Bash(python '/Users/trinhhoanthanh/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/fed10190-de20-4681-9cd7-acd6c34ae113/e52821e7-b464-4006-b546-62ee0550c8ca/skills/pptx/scripts/office/soffice.py' --headless --convert-to pdf '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/21-Ngay-Script-Ngay1-KickOff-Trinh-Hoang-Thanh.pptx')",
+      "Bash(qlmanage -t -s 1200 -o /tmp/qa_slides \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/21-Ngay-Script-Ngay1-KickOff-Trinh-Hoang-Thanh.pptx\")",
+      "Read(//tmp/**)",
+      "Bash(mkdir -p /tmp/qa_slides && qlmanage -t -s 1200 -o /tmp/qa_slides \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/21-Ngay-Script-Ngay1-KickOff-Trinh-Hoang-Thanh.pptx\" 2>/dev/null; ls -la /tmp/qa_slides/)",
+      "Bash(mv '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/.claude/commands/agent-cai-thanh-toan.md' '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/.claude/commands/agent-thanh-toan.md')",
+      "Bash(echo \"✅ agent-thanh-toan\")",
+      "Bash(mv '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/.claude/commands/agent-cai-thong-bao.md' '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/.claude/commands/agent-thong-bao.md')",
+      "Bash(echo \"✅ agent-thong-bao\")",
+      "Bash(mv '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/.claude/commands/agent-cai-giao-hang.md' '/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4/.claude/commands/agent-giao-hang.md')",
+      "Bash(mv \"/Users/trinhhoanthanh/Downloads/AI Agent Kit Pro Premium - v2.4\" \"/Users/trinhhoanthanh/Downloads/AI Agent Pro VIP\")",
+      "WebFetch(domain:www.qienergy.ai)",
+      "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-create-pages",
+      "mcp__f89b98af-652c-46e9-80d6-ec9a1cc6facf__notion-update-page"
+    ]
+  }
+}

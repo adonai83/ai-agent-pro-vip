@@ -1,0 +1,45 @@
+name: Daily Briefing Telegram 8AM
+
+on:
+  schedule:
+    - cron: '0 1 * * *'  # 8AM Vietnam time (UTC+7 = 01:00 UTC)
+  workflow_dispatch:      # Cho phép chạy thủ công để test
+
+jobs:
+  send-briefing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Daily Briefing to Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          DATE=$(TZ="Asia/Ho_Chi_Minh" date '+%A, %d/%m/%Y')
+
+          MESSAGE="👑 <b>DAILY BRIEFING — ${DATE}</b>
+          ━━━━━━━━━━━━━━━━━━━━━━
+
+          🤖 <b>DỰ ÁN 1 — AI Agent Automation</b>
+          • Gói: 25M/lượt · Coaching 120M/năm
+          • Membership: 950K · 1.8M · 3.8M/tháng
+          • Lead: Tom + Nora
+
+          🎯 <b>DỰ ÁN 2 — Coaching Leadership</b>
+          • 21 Ngày Đánh Thức Con Người Phi Thường
+          • Giá: 120M/năm
+          • Lead: Grace
+
+          ⚡ <b>DỰ ÁN 3 — Quantum Energy AI</b>
+          • Wellness Membership: 950K · 1.8M · 3.8M/tháng
+          • Lead: Victor (đang audit policy)
+          • Kai: Tìm KOL wellness
+
+          ━━━━━━━━━━━━━━━━━━━━━━
+          📋 <b>Notion:</b> https://app.notion.com/p/37cb4511a56281b6b881cadc5bd47190
+
+          — CEO Cấp Cao · 8:00 AM"
+
+          curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${CHAT_ID}" \
+            -d "parse_mode=HTML" \
+            --data-urlencode "text=${MESSAGE}"

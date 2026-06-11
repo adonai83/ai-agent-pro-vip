@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>🎛️ Dashboard Tổng · [TÊN BUSINESS]</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{background:#09090b;color:#fafafa;font-family:system-ui,-apple-system,'Be Vietnam Pro',sans-serif}
+    .glass{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+    .stat-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px}
+    .nav-tab{padding:8px 14px;border-radius:10px;cursor:pointer;font-size:14px;white-space:nowrap;color:#a1a1aa}
+    .nav-tab.active{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;font-weight:700}
+    .tab-panel.hidden{display:none}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- ====== AUTH GATE ====== -->
+  <div id="auth" class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/95">
+    <form onsubmit="saveKey(event)" class="glass p-6 w-80">
+      <p class="font-bold text-lg mb-1">🔐 Dashboard Tổng</p>
+      <p class="text-xs text-zinc-500 mb-4">Nhập access key để xem.</p>
+      <input id="key-input" type="password" placeholder="Access key" class="w-full px-3 py-2 bg-zinc-900 border border-white/10 rounded-lg mb-3" autofocus>
+      <button class="w-full py-2 rounded-lg bg-gradient-to-r from-violet-500 to-pink-500 font-bold">Vào dashboard</button>
+      <p id="auth-err" class="text-rose-400 text-xs mt-2 hidden">Key sai. Thử lại.</p>
+    </form>
+  </div>
+
+  <div id="app" class="hidden max-w-6xl mx-auto px-4 py-6">
+    <div class="flex items-center justify-between mb-5">
+      <h1 class="font-black text-xl">🎛️ Dashboard Tổng</h1>
+      <button onclick="logout()" class="text-xs text-zinc-500 hover:text-white">Đăng xuất</button>
+    </div>
+
+    <!-- ====== KPI CARDS ====== -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Doanh thu hôm nay</p><p class="font-mono text-lg font-black" id="k-today">—</p></div>
+      <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Doanh thu 7 ngày</p><p class="font-mono text-lg font-black" id="k-7d">—</p></div>
+      <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Tổng doanh thu</p><p class="font-mono text-lg font-black" id="k-total">—</p></div>
+      <div class="stat-card"><p class="text-xs text-amber-300 uppercase font-bold">ROAS 7 ngày</p><p class="font-mono text-lg font-black" id="k-roas">—</p></div>
+    </div>
+
+    <!-- ====== TABS ====== -->
+    <div class="flex gap-2 overflow-x-auto mb-4 pb-1">
+      <div class="nav-tab active" data-tab="overview" onclick="switchTab('overview')">📊 Tổng quan</div>
+      <div class="nav-tab" data-tab="orders" onclick="switchTab('orders')">📦 Đơn hàng</div>
+      <div class="nav-tab" data-tab="crm" onclick="switchTab('crm')">👥 CRM</div>
+      <div class="nav-tab" data-tab="pnl" onclick="switchTab('pnl')">💰 Chi phí / P&amp;L</div>
+      <div class="nav-tab" data-tab="ads" onclick="switchTab('ads')">📈 Ads</div>
+    </div>
+
+    <section id="tab-overview" class="tab-panel">
+      <div class="glass p-4 mb-3">
+        <p class="font-bold text-violet-300 mb-2 text-sm">⚡ Việc cần làm hôm nay</p>
+        <div id="todo" class="text-sm text-zinc-400">Đang tải…</div>
+      </div>
+      <div class="glass p-4">
+        <p class="font-bold text-violet-300 mb-2 text-sm">🩺 Health các trang</p>
+        <div id="health" class="text-sm space-y-1">Đang ping…</div>
+      </div>
+    </section>
+
+    <section id="tab-orders" class="tab-panel hidden">
+      <div class="glass p-4"><div class="overflow-x-auto"><table id="orders-table"><thead><tr><th>Lúc</th><th>Khách</th><th>SĐT</th><th>Sản phẩm</th><th class="text-right">Số tiền</th></tr></thead><tbody id="orders-body"><tr><td colspan="5" class="text-center py-6 text-zinc-500">Đang tải…</td></tr></tbody></table></div></div>
+    </section>
+
+    <section id="tab-crm" class="tab-panel hidden">
+      <div class="glass p-4"><div class="overflow-x-auto"><table id="crm-table"><thead><tr><th>Khách</th><th>SĐT</th><th class="text-right">Tổng mua</th><th class="text-right">Số đơn</th><th>Trạng thái</th></tr></thead><tbody id="crm-body"><tr><td colspan="5" class="text-center py-6 text-zinc-500">Đang tải…</td></tr></tbody></table></div></div>
+    </section>
+
+    <section id="tab-pnl" class="tab-panel hidden">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+        <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Doanh thu 30d</p><p class="font-mono text-lg font-black" id="pnl-rev">—</p></div>
+        <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Chi phí 30d</p><p class="font-mono text-lg font-black text-rose-300" id="pnl-cost">—</p></div>
+        <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Lợi nhuận 30d</p><p class="font-mono text-lg font-black" id="pnl-profit">—</p></div>
+        <div class="stat-card"><p class="text-xs text-zinc-500 uppercase font-bold">Biên LN</p><p class="font-mono text-lg font-black" id="pnl-margin">—</p></div>
+      </div>
+      <div class="glass p-4"><div id="expense-list" class="text-sm text-zinc-400">Đang tải chi phí…</div></div>
+    </section>
+
+    <section id="tab-ads" class="tab-panel hidden">
+      <div class="glass p-4"><div id="ads-box" class="text-sm text-zinc-400">Đang tải số liệu ads…</div></div>
+    </section>
+  </div>
+
+  <script>
+    // ====== CONFIG — sửa cho đúng project của anh chị ======
+    const API = {
+      orders: '/api/orders/list',   // → { todayRevenue, last7dRevenue, totalRevenue, orders:[...] }
+      ads:    '/api/ads/stats',     // → { campaign:{ roas, cpa, aov, spend } }
+      admin:  '/api/admin',         // → ?action=expenses | data-health | crm
+    };
+    let KEY = localStorage.getItem('dash_key') || new URLSearchParams(location.search).get('key') || '';
+
+    const money = v => (Math.round(v||0)).toLocaleString('vi-VN') + 'đ';
+    const timeAgo = ts => { if(!ts) return '—'; const m=Math.floor((Date.now()-ts)/60000); if(m<60)return m+'p'; const h=Math.floor(m/60); if(h<24)return h+'h'; return Math.floor(h/24)+'d'; };
+
+    async function api(url){ const u=new URL(url, location.origin); u.searchParams.set('key', KEY); const r=await fetch(u); if(r.status===401){ openAuth(); throw new Error('401'); } return r.json(); }
+
+    function openAuth(){ document.getElementById('auth').classList.remove('hidden'); document.getElementById('app').classList.add('hidden'); }
+    function saveKey(e){ e.preventDefault(); KEY=document.getElementById('key-input').value.trim(); if(!KEY) return; localStorage.setItem('dash_key',KEY); boot(); }
+    function logout(){ localStorage.removeItem('dash_key'); location.reload(); }
+
+    function switchTab(t){
+      document.querySelectorAll('.nav-tab').forEach(x=>x.classList.toggle('active', x.dataset.tab===t));
+      ['overview','orders','crm','pnl','ads'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('hidden', x!==t));
+      if(t==='pnl') loadPnl(); if(t==='ads') loadAds(); if(t==='crm') loadCrm();
+    }
+
+    async function boot(){
+      try{
+        const d = await api(API.orders);
+        document.getElementById('auth').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        document.getElementById('k-today').textContent = money(d.todayRevenue);
+        document.getElementById('k-7d').textContent = money(d.last7dRevenue);
+        document.getElementById('k-total').textContent = money(d.totalRevenue);
+        const orders = d.orders||[];
+        document.getElementById('orders-body').innerHTML = orders.slice(0,30).map(o=>
+          `<tr><td class="text-zinc-500">${timeAgo(o.createdAt)}</td><td>${o.name||'—'}</td><td class="font-mono text-xs">${o.phone||''}</td><td>${(o.products||[]).join(', ')}</td><td class="text-right font-mono">${money(o.amount)}</td></tr>`
+        ).join('') || '<tr><td colspan="5" class="text-center py-6 text-zinc-500">Chưa có đơn</td></tr>';
+        // TODO: tùy chỉnh "việc cần làm" theo business của anh chị
+        const needManual = orders.filter(o=>o.status==='paid' && !o.delivered).length;
+        document.getElementById('todo').innerHTML = needManual>0
+          ? `🔴 <b>${needManual}</b> đơn cần giao tay`
+          : '🟢 Không có đơn nào tồn đọng';
+        loadKpiRoas(); health();
+      }catch(e){ if(String(e.message)!=='401') console.error(e); }
+    }
+
+    async function loadKpiRoas(){ try{ const a=await api(API.ads); const roas=a.campaign?.roas||0; const el=document.getElementById('k-roas'); el.textContent=roas.toFixed(2)+'x'; el.className='font-mono text-lg font-black '+(roas>=3?'text-emerald-300':roas>=2?'text-amber-300':'text-rose-300'); }catch(e){} }
+    async function loadAds(){ try{ const a=await api(API.ads); const c=a.campaign||{}; document.getElementById('ads-box').innerHTML=`<div class="grid grid-cols-2 md:grid-cols-4 gap-3"><div class="stat-card"><p class="text-xs text-zinc-500">Spend 7d</p><p class="font-mono font-black">${money(c.spend)}</p></div><div class="stat-card"><p class="text-xs text-zinc-500">ROAS</p><p class="font-mono font-black">${(c.roas||0).toFixed(2)}x</p></div><div class="stat-card"><p class="text-xs text-zinc-500">CPA</p><p class="font-mono font-black">${money(c.cpa)}</p></div><div class="stat-card"><p class="text-xs text-zinc-500">AOV</p><p class="font-mono font-black">${money(c.aov)}</p></div></div><p class="text-[11px] text-zinc-500 mt-3">⚙️ ROAS ≥3x → scale +20-25%/3-4 ngày tại chỗ · &lt;2x → kill/sửa creative.</p>`; }catch(e){ document.getElementById('ads-box').textContent='Chưa nối được Ads API (set META_ACCESS_TOKEN).'; } }
+    async function loadPnl(){ try{ const e=await api(API.admin+'?action=expenses'); const rev=(await api(API.orders)).last7dRevenue*4.3||0; const cost=e.total30d||0; const profit=rev-cost; document.getElementById('pnl-rev').textContent=money(rev); document.getElementById('pnl-cost').textContent=money(cost); document.getElementById('pnl-profit').textContent=money(profit); document.getElementById('pnl-margin').textContent=rev?Math.round(profit/rev*100)+'%':'—'; document.getElementById('expense-list').innerHTML=(e.items||[]).map(x=>`<div class="flex justify-between py-1"><span>${x.name}</span><span class="font-mono">${money(x.amount)}</span></div>`).join('')||'Chưa có chi phí.'; }catch(e){ document.getElementById('expense-list').textContent='Chưa nối được API chi phí.'; } }
+    async function loadCrm(){ try{ const d=await api(API.admin+'?action=crm'); document.getElementById('crm-body').innerHTML=(d.items||[]).map(c=>`<tr><td>${c.name||'—'}</td><td class="font-mono text-xs">${c.phone}</td><td class="text-right font-mono">${money(c.totalSpent)}</td><td class="text-right">${c.orderCount||0}</td><td>${c.status||'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="text-center py-6 text-zinc-500">Chưa có data CRM</td></tr>'; }catch(e){} }
+
+    async function health(){
+      const targets=[['Trang chủ','/'],['Checkout','/checkout'],['Thank-you','/thank-you']]; // TODO: sửa theo site
+      const el=document.getElementById('health'); el.innerHTML='';
+      for(const [name,url] of targets){ try{ const r=await fetch(url,{cache:'no-store'}); const ok=r.status>=200&&r.status<400; el.innerHTML+=`<div class="flex justify-between"><span><span class="dot" style="background:${ok?'#34d399':'#fb7185'}"></span>${name}</span><span class="font-mono text-xs ${ok?'text-emerald-300':'text-rose-300'}">${r.status}</span></div>`; }catch(e){ el.innerHTML+=`<div class="flex justify-between"><span><span class="dot" style="background:#fb7185"></span>${name}</span><span class="text-rose-300 text-xs">ERR</span></div>`; } }
+    }
+
+    // init
+    if(KEY) boot(); else openAuth();
+  </script>
+</body>
+</html>
